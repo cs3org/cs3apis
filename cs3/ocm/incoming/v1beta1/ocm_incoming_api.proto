@@ -74,9 +74,8 @@ service OcmIncomingAPI {
 // notification types defined in the OCM Internet-Draft. This enum is meant
 // to be extended as support for further notification types is added, and is
 // defined here, centrally, for reuse across the different CS3 APIs that act
-// upon such notifications (e.g. the Invite API). SHARE_UNSHARED is not
-// listed here, as it always results in a plain DeleteOCMIncomingShare call
-// with no further payload.
+// upon such notifications (e.g. the Invite API). SHARE_UNSHARED is
+// represented by a DeleteOCMIncomingShare call with selector set and notification_type unset.
 enum NotificationType {
   NOTIFICATION_TYPE_INVALID = 0;
   // The recipient accepted the share.
@@ -162,14 +161,31 @@ message CreateOCMIncomingShareResponse {
   cs3.types.v1beta1.Timestamp created = 4;
 }
 
+// Required for resource-scoped notifications. Accept it only from a trusted
+// notification handler. If any supplied field fails to match, leave the shares unchanged.
+message NotificationShareSelector {
+  // REQUIRED.
+  // Complete senderDomain from the verified notification, including any port.
+  // For withdrawal and permission changes the sender is the provider. For acceptance,
+  // decline and reshare requests it must be a recipient server of the outgoing share.
+  string sender_domain = 1;
+  // REQUIRED.
+  // The original notification.file.providerId, compared byte for byte.
+  string provider_id = 2;
+  // REQUIRED.
+  // The resourceType of the original share.
+  cs3.sharing.ocm.v1beta1.SharedResourceType shared_resource_type = 3;
+  // OPTIONAL.
+  // The notification's shareType. Leave unset only if shareType was omitted.
+  cs3.sharing.ocm.v1beta1.RecipientType recipient_type = 4;
+}
+
 message UpdateOCMIncomingShareRequest {
   // OPTIONAL.
   // Opaque information.
   cs3.types.v1beta1.Opaque opaque = 1;
-  // REQUIRED, unless notification_type is NOTIFICATION_TYPE_REQUEST_SHARE: in
-  // that case no incoming share exists yet, and collection_id MUST be set
-  // instead to identify the Collection being requested.
-  // Unique ID to identify the share at the consumer side.
+  // OPTIONAL.
+  // Consumer-side share ID. Set exactly one of ocm_share_id, selector or collection_id.
   string ocm_share_id = 2;
   // OPTIONAL.
   // Description for the share.
@@ -196,14 +212,14 @@ message UpdateOCMIncomingShareRequest {
   // A human-readable message accompanying the notification.
   string message = 10;
   // OPTIONAL.
-  // New state of the received share. REQUIRED when notification_type is
-  // NOTIFICATION_TYPE_SHARE_ACCEPTED or NOTIFICATION_TYPE_SHARE_DECLINED
-  // for an existing share.
+  // State reported by the recipient for an existing outgoing share. REQUIRED
+  // for SHARE_ACCEPTED or SHARE_DECLINED and must agree with the notification type.
+  // Declining a share does not withdraw the provider's grant.
   cs3.sharing.ocm.v1beta1.ShareState state = 11;
   // OPTIONAL.
-  // New permissions granted on the share. REQUIRED when notification_type
-  // is NOTIFICATION_TYPE_SHARE_CHANGE_PERMISSION or
-  // NOTIFICATION_TYPE_REQUEST_RESHARE.
+  // For SHARE_CHANGE_PERMISSION, absent leaves permissions unchanged and an
+  // empty message clears them. add_grant represents the OCM share permission.
+  // Requested permissions are optional for REQUEST_RESHARE and required for REQUEST_SHARE.
   cs3.storage.provider.v1beta1.ResourcePermissions permissions = 12;
   // OPTIONAL.
   // Identifies the party the recipient wants to reshare the resource with.
@@ -223,6 +239,9 @@ message UpdateOCMIncomingShareRequest {
   // Party requesting shares from the Collection. REQUIRED together with
   // collection_id.
   cs3.identity.user.v1beta1.UserId collection_share_with = 16;
+  // OPTIONAL.
+  // Selects the existing share identified by a resource notification.
+  NotificationShareSelector selector = 17;
 }
 
 message UpdateOCMIncomingShareResponse {
@@ -235,20 +254,14 @@ message UpdateOCMIncomingShareResponse {
 }
 
 message DeleteOCMIncomingShareRequest {
-  // REQUIRED, unless notification_type is NOTIFICATION_TYPE_SHARE_DECLINED
-  // for a collection-scoped share request: in that case no incoming share
-  // was ever created, and collection_id MUST be set instead.
-  // Unique ID to identify the share at the consumer side.
+  // OPTIONAL.
+  // Consumer-side share ID. Set exactly one of id, selector or collection_id.
   string id = 1;
   // OPTIONAL.
   // Opaque information.
   cs3.types.v1beta1.Opaque opaque = 2;
   // OPTIONAL.
-  // Set when this deletion is triggered by an OCM notification declining a
-  // pending, collection-scoped share request rather than removing an
-  // existing share (e.g. NOTIFICATION_TYPE_SHARE_UNSHARED does not need to
-  // be set here, as it is the only notification type resulting in a plain
-  // deletion by id).
+  // Set to SHARE_DECLINED for a pending collection request. Leave unset for SHARE_UNSHARED.
   NotificationType notification_type = 3;
   // OPTIONAL.
   // A human-readable message accompanying the notification.
@@ -263,6 +276,9 @@ message DeleteOCMIncomingShareRequest {
   // Party whose request to share the Collection is being declined.
   // REQUIRED together with collection_id.
   cs3.identity.user.v1beta1.UserId collection_share_with = 6;
+  // OPTIONAL.
+  // Selects the received share withdrawn by its provider.
+  NotificationShareSelector selector = 7;
 }
 
 message DeleteOCMIncomingShareResponse {
