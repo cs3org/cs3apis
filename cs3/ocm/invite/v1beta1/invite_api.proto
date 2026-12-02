@@ -244,7 +244,8 @@ message DeleteAcceptedUserRequest {
   string message = 4;
   // OPTIONAL.
   // The local user whose relationship with remote_user_id is being dropped.
-  // Set only for NOTIFICATION_TYPE_CONTACT_REMOVED, where it is REQUIRED.
+  // REQUIRED when notification_type is NOTIFICATION_TYPE_CONTACT_REMOVED.
+  // Omit for NOTIFICATION_TYPE_USER_REMOVED.
   cs3.identity.user.v1beta1.UserId local_user_id = 5;
 }
 
