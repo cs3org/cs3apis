@@ -80,6 +80,11 @@ service InviteAPI {
   // This MAY be called in response to a user-related notification from remote to
   // `/ocm/notifications`, namely USER_REMOVED or CONTACT_REMOVED. See:
   // https://cs3org.github.io/OCM-API/docs.html?branch=v1.5.1&repo=OCM-API&user=cs3org#/paths/~1notifications/post
+  // For a local unlink, the authenticated caller is the local user.
+  // When notification_type is set, require a trusted notification handler and
+  // check the remote user's server against the verified senderDomain.
+  // If handling CONTACT_REMOVED, unlink only this pair. Keep their shares
+  // and do not send a notification back.
   // MUST return CODE_NOT_FOUND if the user does not exist.
   rpc DeleteAcceptedUser(DeleteAcceptedUserRequest) returns (DeleteAcceptedUserResponse);
 }
@@ -240,6 +245,7 @@ message DeleteAcceptedUserRequest {
   // OPTIONAL.
   // The local user whose relationship with remote_user_id is being dropped.
   // REQUIRED when notification_type is NOTIFICATION_TYPE_CONTACT_REMOVED.
+  // Omit for NOTIFICATION_TYPE_USER_REMOVED.
   cs3.identity.user.v1beta1.UserId local_user_id = 5;
 }
 
