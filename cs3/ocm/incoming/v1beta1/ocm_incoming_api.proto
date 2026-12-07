@@ -108,6 +108,7 @@ message CreateOCMIncomingShareRequest {
   string name = 3;
   // REQUIRED.
   // Identifier to identify the resource at the provider side. This is unique per provider.
+  // Note that we do not pass sender_domain as well here, because it is part of the owner's IdP.
   string resource_id = 4;
   // REQUIRED.
   // Provider specific identifier of the owner of the resource.
@@ -147,11 +148,6 @@ message CreateOCMIncomingShareRequest {
   // REQUIRED.
   // Recipient type, e.g. user or group.
   cs3.sharing.ocm.v1beta1.RecipientType recipient_type = 14;
-  // REQUIRED.
-  // The verified senderDomain of the sharing server, including the port if present.
-  // Store it with resource_id, so that a later notification can be matched
-  // by sender_domain and provider_id.
-  string sender_domain = 15;
 }
 
 message CreateOCMIncomingShareResponse {
