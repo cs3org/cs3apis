@@ -88,6 +88,9 @@ message Share {
   // REQUIRED.
   // Recipient type, e.g. user or group.
   cs3.sharing.ocm.v1beta1.RecipientType recipient_type = 15;
+  // REQUIRED.
+  // Shared resource type.
+  cs3.sharing.ocm.v1beta1.SharedResourceType shared_resource_type = 16;
 }
 
 // The permissions for an OCM share.
