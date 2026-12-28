@@ -233,6 +233,29 @@ service GatewayAPI {
   // Returns the App URL and all necessary info to open a resource in an online editor.
   // MUST return CODE_NOT_FOUND if the resource does not exist.
   rpc OpenInApp(OpenInAppRequest) returns (cs3.app.provider.v1beta1.OpenInAppResponse);
+
+  // Sets the token used to access the given external application backend on behalf of the user.
+  // MUST return CODE_INVALID_ARGUMENT if the backend type is unknown or the token is empty.
+  rpc SetExternalAppToken(cs3.app.provider.v1beta1.SetExternalAppTokenRequest) returns (cs3.app.provider.v1beta1.SetExternalAppTokenResponse);
+
+  // Links a folder to a project hosted in an external application.
+  // MUST return CODE_NOT_FOUND if the resource does not exist.
+  // MUST return CODE_INVALID_ARGUMENT if the resource is not a folder or the backend type is unknown.
+  rpc LinkFolderToAppProject(LinkFolderToAppProjectRequest) returns (cs3.app.provider.v1beta1.LinkFolderToAppProjectResponse);
+
+  // Removes the link between a folder and its external application project.
+  // MUST return CODE_NOT_FOUND if the resource does not exist or is not linked.
+  rpc UnlinkFolder(UnlinkFolderRequest) returns (cs3.app.provider.v1beta1.UnlinkFolderResponse);
+
+  // Exports the content of a linked folder or file to an external application.
+  // MUST return CODE_NOT_FOUND if the resource does not exist.
+  // MAY return CODE_FAILED_PRECONDITION if the resource is not linked.
+  rpc Export(ExportRequest) returns (cs3.app.provider.v1beta1.ExportResponse);
+
+  // Imports the content of an external application project into a linked folder or file.
+  // MUST return CODE_NOT_FOUND if the resource does not exist.
+  // MAY return CODE_FAILED_PRECONDITION if the resource is not linked.
+  rpc Import(ImportRequest) returns (cs3.app.provider.v1beta1.ImportResponse);
   // *****************************************************************/
   // ************************ USER SHARE PROVIDER ********************/
   // *****************************************************************/
@@ -729,4 +752,46 @@ message OpenInAppRequest {
   // A lock_id: should the reference be locked and the lock type be LOCK_TYPE_EXCL,
   // the stored lock_id MUST be equal to the given value.
   string lock_id = 5;
+}
+
+message LinkFolderToAppProjectRequest {
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 1;
+  // REQUIRED.
+  // The reference to the folder resource. If a path is given, it will be resolved via Stat().
+  cs3.storage.provider.v1beta1.Reference ref = 2;
+  // REQUIRED.
+  // The type of the external application backend.
+  string backend_type = 3;
+  // REQUIRED.
+  // The id of the project in the external application.
+  string external_project_id = 4;
+}
+
+message UnlinkFolderRequest {
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 1;
+  // REQUIRED.
+  // The reference to the folder resource. If a path is given, it will be resolved via Stat().
+  cs3.storage.provider.v1beta1.Reference ref = 2;
+}
+
+message ExportRequest {
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 1;
+  // REQUIRED.
+  // The reference to the folder resource. If a path is given, it will be resolved via Stat().
+  cs3.storage.provider.v1beta1.Reference ref = 2;
+}
+
+message ImportRequest {
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 1;
+  // REQUIRED.
+  // The reference to the folder resource. If a path is given, it will be resolved via Stat().
+  cs3.storage.provider.v1beta1.Reference ref = 2;
 }

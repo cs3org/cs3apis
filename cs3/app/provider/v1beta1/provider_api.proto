@@ -56,6 +56,29 @@ service ProviderAPI {
   // Returns the App URL and all necessary info to open a resource in an online editor.
   // MUST return CODE_NOT_FOUND if the resource does not exist.
   rpc OpenInApp(OpenInAppRequest) returns (OpenInAppResponse);
+
+  // Sets the token used to access the given external application backend on behalf of the user.
+  // MUST return CODE_INVALID_ARGUMENT if the backend type is unknown or the token is empty.
+  rpc SetExternalAppToken(SetExternalAppTokenRequest) returns (SetExternalAppTokenResponse);
+
+  // Links a folder to a project hosted in an external application.
+  // MUST return CODE_NOT_FOUND if the resource does not exist.
+  // MUST return CODE_INVALID_ARGUMENT if the resource is not a folder or the backend type is unknown.
+  rpc LinkFolderToAppProject(LinkFolderToAppProjectRequest) returns (LinkFolderToAppProjectResponse);
+
+  // Removes the link between a folder and its external application project.
+  // MUST return CODE_NOT_FOUND if the resource does not exist or is not linked.
+  rpc UnlinkFolder(UnlinkFolderRequest) returns (UnlinkFolderResponse);
+
+  // Exports the content of a linked file or folder to the external application.
+  // MUST return CODE_NOT_FOUND if the resource does not exist.
+  // MAY return CODE_FAILED_PRECONDITION if the resource is not linked.
+  rpc Export(ExportRequest) returns (ExportResponse);
+
+  // Imports the content of the external application into a linked folder or file.
+  // MUST return CODE_NOT_FOUND if the resource does not exist.
+  // MAY return CODE_FAILED_PRECONDITION if the resource is not linked.
+  rpc Import(ImportRequest) returns (ImportResponse);
 }
 
 message OpenInAppRequest {
@@ -97,4 +120,109 @@ message OpenInAppResponse {
   // OPTIONAL.
   // An alternate app name to be given as hint, should the resource be found to have been locked by it.
   string app_for_edit = 5;
+}
+
+message SetExternalAppTokenRequest {
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 1;
+  // REQUIRED.
+  // The type of the external application backend.
+  string backend_type = 2;
+  // REQUIRED.
+  // The token to access the external application backend.
+  string access_token = 3;
+}
+
+message SetExternalAppTokenResponse {
+  // REQUIRED.
+  // The response status.
+  cs3.rpc.v1beta1.Status status = 1;
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 2;
+}
+
+message LinkFolderToAppProjectRequest {
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 1;
+  // REQUIRED.
+  // The id of the folder resource.
+  cs3.storage.provider.v1beta1.ResourceId resource_id = 2;
+  // REQUIRED.
+  // The type of the external application backend.
+  string backend_type = 3;
+  // REQUIRED.
+  // The id of the project in the external application.
+  string external_project_id = 4;
+}
+
+message LinkFolderToAppProjectResponse {
+  // REQUIRED.
+  // The response status.
+  cs3.rpc.v1beta1.Status status = 1;
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 2;
+}
+
+message UnlinkFolderRequest {
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 1;
+  // REQUIRED.
+  // The id of the folder resource.
+  cs3.storage.provider.v1beta1.ResourceId resource_id = 2;
+}
+
+message UnlinkFolderResponse {
+  // REQUIRED.
+  // The response status.
+  cs3.rpc.v1beta1.Status status = 1;
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 2;
+}
+
+message ExportRequest {
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 1;
+  // REQUIRED.
+  // The id of the folder resource.
+  cs3.storage.provider.v1beta1.ResourceId resource_id = 2;
+}
+
+message ExportResponse {
+  // REQUIRED.
+  // The response status.
+  cs3.rpc.v1beta1.Status status = 1;
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 2;
+  // OPTIONAL.
+  // The new commit hash resulting from the operation, if applicable.
+  string new_commit = 3;
+}
+
+message ImportRequest {
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 1;
+  // REQUIRED.
+  // The id of the folder resource.
+  cs3.storage.provider.v1beta1.ResourceId resource_id = 2;
+}
+
+message ImportResponse {
+  // REQUIRED.
+  // The response status.
+  cs3.rpc.v1beta1.Status status = 1;
+  // OPTIONAL.
+  // Opaque information.
+  cs3.types.v1beta1.Opaque opaque = 2;
+  // OPTIONAL.
+  // The commit hash to be used for the import, if applicable.
+  string commit = 3;
 }
